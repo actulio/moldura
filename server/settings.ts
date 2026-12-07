@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import type { DB } from './db.js';
 
 export type Lang = 'pt' | 'en';
@@ -80,8 +80,14 @@ export function getFrameKey(db: DB): string {
   return regenerateFrameKey(db);
 }
 
+const FRAME_KEY_ALPHABET = 'abcdefghjkmnpqrstuvwxyz23456789';
+const FRAME_KEY_LENGTH = 10;
+
 export function regenerateFrameKey(db: DB): string {
-  const k = randomBytes(16).toString('hex');
+  // Short enough to type on the iPad (no QR scanning in iOS 9), no look-alikes (0/o, 1/l/i).
+  // 31^10 ≈ 8e14 keys: plenty for a LAN-only server.
+  let k = '';
+  for (let i = 0; i < FRAME_KEY_LENGTH; i++) k += FRAME_KEY_ALPHABET[randomInt(FRAME_KEY_ALPHABET.length)];
   setRaw(db, 'frameKey', k);
   return k;
 }

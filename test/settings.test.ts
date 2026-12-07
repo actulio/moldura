@@ -53,7 +53,7 @@ describe('settings', () => {
   it('frame key is stable and regenerable', () => {
     const db = fresh();
     const k = getFrameKey(db);
-    expect(k).toMatch(/^[0-9a-f]{32}$/);
+    expect(k).toMatch(/^[a-hjkmnp-z2-9]{10}$/);
     expect(getFrameKey(db)).toBe(k);
     const k2 = regenerateFrameKey(db);
     expect(k2).not.toBe(k);
