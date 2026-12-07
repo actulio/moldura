@@ -1,0 +1,243 @@
+// iPad frame controller. Safari 9 / ES5: XHR, setTimeout, CSS transitions on two stacked layers.
+import { createPicker, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
+import { getJSON } from './xhr';
+
+interface FrameSettings {
+  secondsPerPhoto: number;
+  scheduleEnabled: boolean;
+  onTime: string;
+  offTime: string;
+  offScreen: 'black' | 'clock';
+  orientationMode: OrientationMode;
+  overlay: boolean;
+  frameLang: 'pt' | 'en';
+}
+
+interface FrameState {
+  version: number;
+  settings: FrameSettings;
+  playlist: FrameItem[];
+}
+
+var POLL_MS = 60000;
+var OFF_CHECK_MS = 30000;
+var RELOAD_AFTER_MS = 20 * 60 * 60 * 1000;
+
+var MESSAGES = {
+  pt: { noKey: 'Abra o link da moldura mostrado no painel de administração.', badKey: 'Link inválido. Abra o link atual mostrado no painel de administração.' },
+  en: { noKey: 'Open the frame link shown in the admin page.', badKey: 'Invalid link. Open the current link shown in the admin page.' },
+};
+
+function $(id: string): HTMLElement {
+  return document.getElementById(id) as HTMLElement;
+}
+
+function param(name: string): string | null {
+  var m = new RegExp('[?&]' + name + '=([^&#]*)').exec(window.location.search);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+var key = param('k');
+var picker = createPicker();
+var settings: FrameSettings | null = null;
+var version = -1;
+var hasItems = false;
+var timer: number | null = null;
+var front = 0; // index of the visible layer
+var mode: 'photos' | 'off' | 'idle' = 'idle';
+var loadedAt = new Date().getTime();
+var lastPollOk = 0;
+var consecutiveErrors = 0;
+var clockTimer: number | null = null;
+
+var layers = [$('layer0'), $('layer1')];
+var overlay = $('overlay');
+var dateEl = $('date');
+var placeEl = $('place');
+var offEl = $('off');
+var clockEl = $('clock');
+var messageEl = $('message');
+
+function lang(): 'pt' | 'en' {
+  if (settings) return settings.frameLang;
+  return /^en/i.test(navigator.language || '') ? 'en' : 'pt';
+}
+
+function showMessage(text: string | null): void {
+  messageEl.textContent = text || '';
+  messageEl.className = text ? 'visible' : '';
+}
+
+function screenOrientation(): ScreenOrientation {
+  return window.innerHeight > window.innerWidth ? 'portrait' : 'landscape';
+}
+
+function withKey(url: string): string {
+  return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(key || '');
+}
+
+function schedule(fn: () => void, ms: number): void {
+  if (timer !== null) clearTimeout(timer);
+  timer = setTimeout(function () {
+    timer = null;
+    fn();
+  }, ms) as unknown as number;
+}
+
+// ---- off-hours screen ----
+
+function pad(n: number): string {
+  return n < 10 ? '0' + n : String(n);
+}
+
+function drawClock(): void {
+  var now = new Date();
+  clockEl.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  var p = clockPosition(now, window.innerWidth, window.innerHeight);
+  clockEl.style.left = p.x + 'px';
+  clockEl.style.top = p.y + 'px';
+}
+
+function enterOff(): void {
+  if (mode !== 'off') {
+    mode = 'off';
+    for (var i = 0; i < layers.length; i++) clearLayer(i);
+    overlay.className = '';
+  }
+  offEl.className = 'visible';
+  var showClock = !settings || settings.offScreen === 'clock';
+  clockEl.style.display = showClock ? 'block' : 'none';
+  if (showClock) {
+    drawClock();
+    if (clockTimer === null) clockTimer = setInterval(drawClock, 30000) as unknown as number;
+  } else if (clockTimer !== null) {
+    clearInterval(clockTimer);
+    clockTimer = null;
+  }
+  maybeDailyReload();
+}
+
+function leaveOff(): void {
+  offEl.className = '';
+  if (clockTimer !== null) {
+    clearInterval(clockTimer);
+    clockTimer = null;
+  }
+}
+
+/** Reload once a day while dark, to give Safari's memory a fresh start — only if the server is reachable. */
+function maybeDailyReload(): void {
+  var now = new Date().getTime();
+  if (now - loadedAt > RELOAD_AFTER_MS && now - lastPollOk < 2 * POLL_MS) window.location.reload();
+}
+
+// ---- photos ----
+
+function clearLayer(i: number): void {
+  var l = layers[i];
+  l.className = 'layer';
+  (l.children[0] as HTMLElement).style.backgroundImage = 'none';
+  (l.children[1] as HTMLElement).style.backgroundImage = 'none';
+}
+
+function showOverlay(it: FrameItem): void {
+  if (!settings || !settings.overlay || (!it.dateText && !it.placeText)) {
+    overlay.className = '';
+    return;
+  }
+  dateEl.textContent = it.dateText || '';
+  dateEl.style.display = it.dateText ? 'block' : 'none';
+  placeEl.textContent = it.placeText || '';
+  placeEl.style.display = it.placeText ? 'block' : 'none';
+  overlay.className = 'visible';
+}
+
+function step(): void {
+  if (!settings) return schedule(step, 5000);
+  if (!isOnNow(settings, new Date()) || !hasItems) {
+    enterOff();
+    return schedule(step, OFF_CHECK_MS);
+  }
+  var it = picker.next(screenOrientation(), settings.orientationMode);
+  if (!it) {
+    enterOff();
+    return schedule(step, OFF_CHECK_MS);
+  }
+  load(it);
+}
+
+function load(it: FrameItem): void {
+  var photoUrl = withKey(it.src);
+  var blurUrl = withKey(it.blur);
+  var img = new Image();
+  img.onload = function () {
+    img.onload = img.onerror = null;
+    consecutiveErrors = 0;
+    swapTo(it, photoUrl, blurUrl);
+    schedule(step, (settings ? settings.secondsPerPhoto : 30) * 1000);
+  };
+  img.onerror = function () {
+    img.onload = img.onerror = null;
+    // Deleted photo or server down: skip, but back off if everything fails.
+    consecutiveErrors++;
+    schedule(step, consecutiveErrors > 5 ? OFF_CHECK_MS : 1000);
+  };
+  img.src = photoUrl;
+}
+
+function swapTo(it: FrameItem, photoUrl: string, blurUrl: string): void {
+  if (mode !== 'photos') {
+    mode = 'photos';
+    leaveOff();
+  }
+  var back = 1 - front;
+  var l = layers[back];
+  (l.children[0] as HTMLElement).style.backgroundImage = 'url("' + blurUrl + '")';
+  (l.children[1] as HTMLElement).style.backgroundImage = 'url("' + photoUrl + '")';
+  l.className = 'layer visible';
+  layers[front].className = 'layer';
+  var old = front;
+  front = back;
+  showOverlay(it);
+  // Free the old layer's images once the fade is over.
+  setTimeout(function () {
+    if (front !== old) clearLayer(old);
+  }, 2000);
+}
+
+// ---- sync with server ----
+
+function poll(): void {
+  getJSON(withKey('/api/frame/state'), function (err, data?: FrameState) {
+    if (err) {
+      if (err.status === 404) showMessage(MESSAGES[lang()].badKey);
+      return; // keep going with what we have
+    }
+    lastPollOk = new Date().getTime();
+    showMessage(null);
+    if (!data || data.version === version) return;
+    var first = settings === null;
+    var hadItems = hasItems;
+    version = data.version;
+    settings = data.settings;
+    picker.setPlaylist(data.playlist);
+    hasItems = data.playlist.length > 0;
+    // Start right away on first load, or when photos/settings changed while dark.
+    if (first || (!hadItems && hasItems) || mode !== 'photos') step();
+  });
+}
+
+function start(): void {
+  if (!key) {
+    showMessage(MESSAGES[lang()].noKey);
+    return;
+  }
+  enterOff(); // black/clock until the first photo is ready
+  poll();
+  setInterval(poll, POLL_MS);
+  window.addEventListener('orientationchange', function () {
+    if (mode === 'photos') schedule(step, 600);
+  });
+}
+
+start();
