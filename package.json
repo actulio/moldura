@@ -16,7 +16,8 @@
     "start": "node dist/server/main.js",
     "test": "vitest run",
     "geo:setup": "tsx scripts/geo-setup.ts",
-    "reset-password": "tsx scripts/reset-password.ts"
+    "reset-password": "tsx scripts/reset-password.ts",
+    "smoke": "tsx scripts/smoke.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
