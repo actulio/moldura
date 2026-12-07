@@ -31,7 +31,9 @@ const ADMIN_CSP = [
 ].join('; ');
 
 export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
-  const app = Fastify({ logger: opts.logger ?? true, bodyLimit: 1024 * 1024 });
+  // Default 'warn': request logs would otherwise contain the frame key (?k=…).
+  const logger = opts.logger === false ? false : { level: process.env.LOG_LEVEL ?? 'warn' };
+  const app = Fastify({ logger, bodyLimit: 1024 * 1024 });
   const ctx: AppContext = {
     db: opts.db ?? openDb(opts.dataDir),
     dataDir: opts.dataDir,

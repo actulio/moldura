@@ -15,6 +15,7 @@ describe('isLanAddress', () => {
     'fc00::5',
     '::ffff:192.168.0.2',
     '::ffff:127.0.0.1',
+    'fe80::1%en0',
   ])('accepts %s', (ip) => expect(isLanAddress(ip)).toBe(true));
 
   it.each(['8.8.8.8', '172.32.0.1', '172.15.0.1', '2001:4860::1', '::ffff:8.8.8.8', '', 'garbage', '192.168.1'])(

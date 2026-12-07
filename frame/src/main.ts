@@ -158,6 +158,8 @@ function step(): void {
     enterOff();
     return schedule(step, OFF_CHECK_MS);
   }
+  // No dark hours when the schedule is off: do the daily refresh around 03:00 instead.
+  if (!settings.scheduleEnabled && new Date().getHours() === 3) maybeDailyReload();
   var it = picker.next(screenOrientation(), settings.orientationMode);
   if (!it) {
     enterOff();
