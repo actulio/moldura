@@ -1,0 +1,95 @@
+import { randomBytes } from 'node:crypto';
+import type { DB } from './db.js';
+
+export type Lang = 'pt' | 'en';
+
+export interface Settings {
+  secondsPerPhoto: number;
+  scheduleEnabled: boolean;
+  onTime: string;
+  offTime: string;
+  offScreen: 'black' | 'clock';
+  orientationMode: 'all' | 'prefer' | 'only';
+  overlay: boolean;
+  frameLang: Lang;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  secondsPerPhoto: 30,
+  scheduleEnabled: true,
+  onTime: '07:30',
+  offTime: '22:30',
+  offScreen: 'clock',
+  orientationMode: 'all',
+  overlay: true,
+  frameLang: 'pt',
+};
+
+export class ValidationError extends Error {
+  constructor(public field: string, message = `invalid ${field}`) {
+    super(message);
+    this.name = 'ValidationError';
+  }
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const validators: { [K in keyof Settings]: (v: unknown) => boolean } = {
+  secondsPerPhoto: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 5 && v <= 3600,
+  scheduleEnabled: (v) => typeof v === 'boolean',
+  onTime: (v) => typeof v === 'string' && TIME_RE.test(v),
+  offTime: (v) => typeof v === 'string' && TIME_RE.test(v),
+  offScreen: (v) => v === 'black' || v === 'clock',
+  orientationMode: (v) => v === 'all' || v === 'prefer' || v === 'only',
+  overlay: (v) => typeof v === 'boolean',
+  frameLang: (v) => v === 'pt' || v === 'en',
+};
+
+function getRaw(db: DB, key: string): string | undefined {
+  const row = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  return row?.value;
+}
+
+function setRaw(db: DB, key: string, value: string): void {
+  db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(
+    key,
+    value,
+  );
+}
+
+export function getSettings(db: DB): Settings {
+  const raw = getRaw(db, 'settings');
+  const stored = raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+  return { ...DEFAULT_SETTINGS, ...stored };
+}
+
+export function updateSettings(db: DB, patch: Partial<Settings>): Settings {
+  for (const [k, v] of Object.entries(patch)) {
+    const check = validators[k as keyof Settings];
+    if (!check || !check(v)) throw new ValidationError(k);
+  }
+  const next = { ...getSettings(db), ...patch };
+  setRaw(db, 'settings', JSON.stringify(next));
+  bumpVersion(db);
+  return next;
+}
+
+export function getFrameKey(db: DB): string {
+  const k = getRaw(db, 'frameKey');
+  if (k) return k;
+  return regenerateFrameKey(db);
+}
+
+export function regenerateFrameKey(db: DB): string {
+  const k = randomBytes(16).toString('hex');
+  setRaw(db, 'frameKey', k);
+  return k;
+}
+
+export function getVersion(db: DB): number {
+  return Number(getRaw(db, 'version') ?? '0');
+}
+
+export function bumpVersion(db: DB): void {
+  setRaw(db, 'version', String(getVersion(db) + 1));
+}
