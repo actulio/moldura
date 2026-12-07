@@ -27,6 +27,7 @@ export interface Settings {
   overlay: boolean;
   overlaySize: 'small' | 'medium' | 'large' | 'xlarge';
   frameLang: 'pt' | 'en';
+  keepOriginals: boolean;
 }
 
 export interface UploadResult {

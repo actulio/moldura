@@ -75,5 +75,7 @@
   "frame.regenerate": "Gerar novo link",
   "frame.regenerateConfirm": "Gerar um novo link? O link antigo para de funcionar e o iPad precisará do novo.",
   "frame.copy": "Copiar link",
-  "frame.copied": "Copiado"
+  "frame.copied": "Copiado",
+  "settings.keepOriginals": "Guardar arquivos originais",
+  "settings.keepOriginalsHint": "Desligado: guarda só as cópias reduzidas usadas pela moldura (bem menos espaço)."
 }

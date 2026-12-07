@@ -24,6 +24,7 @@ describe('settings', () => {
       overlay: true,
       overlaySize: 'medium',
       frameLang: 'pt',
+      keepOriginals: false,
     });
   });
 

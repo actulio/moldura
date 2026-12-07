@@ -75,5 +75,7 @@
   "frame.regenerate": "Make a new link",
   "frame.regenerateConfirm": "Make a new link? The old one stops working and the iPad will need the new one.",
   "frame.copy": "Copy link",
-  "frame.copied": "Copied"
+  "frame.copied": "Copied",
+  "settings.keepOriginals": "Keep original files",
+  "settings.keepOriginalsHint": "Off: only the resized copies the frame uses are stored (much less space)."
 }

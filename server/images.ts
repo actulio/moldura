@@ -1,3 +1,4 @@
+import { getSettings } from './settings.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -152,7 +153,7 @@ async function doImport(ctx: ImportContext, buf: Buffer, originalName: string) {
       .resize(THUMB_MAX, THUMB_MAX, { fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 75 })
       .toFile(join(dataDir, 'thumb', `${id}.jpg`));
-    writeFileSync(join(dataDir, 'originals', `${id}.${ext}`), buf);
+    if (getSettings(db).keepOriginals) writeFileSync(join(dataDir, 'originals', `${id}.${ext}`), buf);
   } catch {
     deletePhotoFiles(dataDir, { id, ext });
     throw new UnsupportedImageError('could not process image');

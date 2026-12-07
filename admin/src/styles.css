@@ -85,3 +85,5 @@ dd { margin: 0; }
 .auth { max-width: 380px; margin: 12vh auto; padding: 24px; }
 .auth h1 { color: var(--accent); margin-bottom: 6px; }
 .auth button { width: 100%; margin-top: 12px; padding: 13px; }
+
+.hint { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }

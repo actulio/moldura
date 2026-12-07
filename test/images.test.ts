@@ -7,6 +7,7 @@ import { createGeocoder, type City } from '../server/geo.js';
 import { importImage, parseExifDate, deletePhotoFiles, UnsupportedImageError, type ImportContext } from '../server/images.js';
 import { makeJpeg, makePng, makeGif } from './helpers/makeImage.js';
 import { tmpDataDir } from './helpers/tmp.js';
+import { updateSettings } from '../server/settings.js';
 
 const cities = JSON.parse(readFileSync(new URL('./fixtures/cities-mini.json', import.meta.url), 'utf8')) as City[];
 
@@ -55,7 +56,15 @@ describe('importImage', () => {
     expect(d.h).toBe(1024);
     expect(existsSync(join(c.dataDir, 'blur', `${photo.id}.jpg`))).toBe(true);
     expect(existsSync(join(c.dataDir, 'thumb', `${photo.id}.jpg`))).toBe(true);
-    expect(existsSync(join(c.dataDir, 'originals', `${photo.id}.jpg`))).toBe(true);
+    // default: originals are not kept (the frame and admin only use the resized copies)
+    expect(existsSync(join(c.dataDir, 'originals', `${photo.id}.jpg`))).toBe(false);
+  });
+
+  it('keeps the original when keepOriginals is on', async () => {
+    const k = ctx();
+    updateSettings(k.db, { keepOriginals: true });
+    const { photo } = await importImage(k, await makeJpeg(400, 300), 'keep.jpg');
+    expect(existsSync(join(k.dataDir, 'originals', `${photo.id}.jpg`))).toBe(true);
   });
 
   it('applies EXIF orientation (rotated sensor image becomes portrait)', async () => {
@@ -106,7 +115,6 @@ describe('importImage', () => {
     const d = await dims(join(c.dataDir, 'display', `${photo.id}.jpg`));
     expect(d.w).toBe(1024);
     expect(Math.abs(d.h - 171)).toBeLessThanOrEqual(1);
-    expect(existsSync(join(c.dataDir, 'originals', `${photo.id}.png`))).toBe(true);
   });
 
   it('no EXIF → no date, no place; square detection', async () => {

@@ -107,6 +107,11 @@ export function SettingsScreen() {
             <option value="en">English</option>
           </select>
         </label>
+        <label class="row between">
+          {t('settings.keepOriginals')}
+          <input type="checkbox" checked={s.keepOriginals} onChange={(e) => save({ keepOriginals: e.currentTarget.checked })} />
+        </label>
+        <p class="hint">{t('settings.keepOriginalsHint')}</p>
         <label>
           {t('settings.adminLang')}
           <select value={lang.value} onChange={(e) => setLang(e.currentTarget.value as 'pt' | 'en')}>

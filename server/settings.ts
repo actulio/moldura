@@ -16,6 +16,8 @@ export interface Settings {
   overlay: boolean;
   overlaySize: OverlaySize;
   frameLang: Lang;
+  /** Keep the uploaded file as-is (only needed to re-generate the resized copies later). */
+  keepOriginals: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   overlay: true,
   overlaySize: 'medium',
   frameLang: 'pt',
+  keepOriginals: false,
 };
 
 export class ValidationError extends Error {
@@ -49,6 +52,7 @@ const validators: { [K in keyof Settings]: (v: unknown) => boolean } = {
   overlay: (v) => typeof v === 'boolean',
   overlaySize: (v) => OVERLAY_SIZES.indexOf(v as OverlaySize) >= 0,
   frameLang: (v) => v === 'pt' || v === 'en',
+  keepOriginals: (v) => typeof v === 'boolean',
 };
 
 function getRaw(db: DB, key: string): string | undefined {
