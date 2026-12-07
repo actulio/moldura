@@ -1,0 +1,50 @@
+{
+  "name": "moldura",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Home-network photo frame server for an old iPad (iOS 9)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run build:frame && concurrently -n server,admin \"tsx watch server/main.ts\" \"vite\"",
+    "build": "npm run build:server && npm run build:frame && npm run build:admin",
+    "build:server": "tsc -p tsconfig.json",
+    "build:frame": "node scripts/build-frame.mjs",
+    "build:admin": "vite build",
+    "start": "node dist/server/main.js",
+    "test": "vitest run",
+    "geo:setup": "tsx scripts/geo-setup.ts",
+    "reset-password": "tsx scripts/reset-password.ts"
+  },
+  "dependencies": {
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^11.0.0",
+    "better-sqlite3": "^13.2.0",
+    "exifr": "^7.1.3",
+    "fastify": "^5.12.8",
+    "geokdbush": "^2.1.0",
+    "kdbush": "^4.1.0",
+    "sharp": "^0.35.6",
+    "yauzl": "^3.4.0"
+  },
+  "devDependencies": {
+    "@preact/preset-vite": "^2.10.6",
+    "@types/better-sqlite3": "^9.6.0",
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/yauzl": "^3.4.0",
+    "acorn": "^8.19.0",
+    "concurrently": "^10.1.0",
+    "piexifjs": "^1.0.6",
+    "preact": "^11.3.0",
+    "qrcode": "^1.5.4",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
