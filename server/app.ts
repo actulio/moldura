@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import cookie from '@fastify/cookie';
 import { openDb, type DB } from './db.js';
 import { isLanAddress } from './lan.js';
@@ -6,12 +6,19 @@ import type { AppContext } from './context.js';
 import type { Geocoder } from './geo.js';
 import { authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
+import { frameRoutes } from './routes/frame.js';
+import fastifyStatic from '@fastify/static';
+import { existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 
 export interface BuildOptions {
   dataDir: string;
   db?: DB;
   geocoder?: Geocoder | null;
   logger?: boolean;
+  /** Built front-ends (dist/frame, dist/admin). Default: ./dist */
+  distDir?: string;
 }
 
 const ADMIN_CSP = [
@@ -58,6 +65,26 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
   await app.register(cookie);
   await app.register(authRoutes);
   await app.register(adminRoutes);
+  await app.register(frameRoutes);
+
+  const distDir = opts.distDir ?? resolve('dist');
+  const frameDir = join(distDir, 'frame');
+  const adminDir = join(distDir, 'admin');
+  if (existsSync(frameDir)) {
+    await app.register(fastifyStatic, { root: frameDir, prefix: '/', wildcard: false, index: ['index.html'] });
+  }
+  if (existsSync(adminDir)) {
+    await app.register(fastifyStatic, { root: adminDir, prefix: '/admin/', decorateReply: false, wildcard: false });
+    // SPA: /admin and unknown /admin/* paths serve the admin index.html.
+    const adminIndex = join(adminDir, 'index.html');
+    const sendAdminIndex = async (_req: unknown, reply: FastifyReply) =>
+      reply.type('text/html').header('Cache-Control', 'no-cache').send(await readFile(adminIndex));
+    app.get('/admin', sendAdminIndex);
+    app.setNotFoundHandler(async (request, reply) => {
+      if (request.method === 'GET' && request.url.startsWith('/admin/')) return sendAdminIndex(request, reply);
+      return reply.code(404).send({ error: 'not_found' });
+    });
+  }
 
   app.addHook('onClose', async () => {
     if (!opts.db) ctx.db.close();

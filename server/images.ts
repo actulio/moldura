@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import sharp from 'sharp';
+import sharp, { type Metadata } from 'sharp';
 import exifr from 'exifr';
 import type { DB } from './db.js';
 import type { Geocoder } from './geo.js';
@@ -123,7 +123,7 @@ async function doImport(ctx: ImportContext, buf: Buffer, originalName: string) {
   const existing = db.prepare('SELECT * FROM photos WHERE sha256 = ?').get(sha256) as Record<string, unknown> | undefined;
   if (existing) return { photo: rowToPhoto(existing), duplicate: true };
 
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     meta = await sharp(buf).metadata();
   } catch {

@@ -37,7 +37,7 @@ export async function adminRoutes(app: FastifyInstance) {
   });
   app.addHook('preHandler', requireAdmin);
 
-  app.setErrorHandler((err, _request, reply) => {
+  app.setErrorHandler((err: Error & { code?: string; statusCode?: number }, _request, reply) => {
     if (err instanceof ValidationError) return reply.code(400).send({ error: 'validation', field: err.field });
     if (err instanceof NotFoundError) return reply.code(404).send({ error: 'not_found' });
     if ((err as { code?: string }).code === 'FST_FILES_LIMIT') return reply.code(413).send({ error: 'too_many_files' });
