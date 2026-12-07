@@ -5,6 +5,7 @@ import { isLanAddress } from './lan.js';
 import type { AppContext } from './context.js';
 import type { Geocoder } from './geo.js';
 import { authRoutes } from './routes/auth.js';
+import { adminRoutes } from './routes/admin.js';
 
 export interface BuildOptions {
   dataDir: string;
@@ -56,6 +57,7 @@ export async function buildApp(opts: BuildOptions): Promise<FastifyInstance> {
 
   await app.register(cookie);
   await app.register(authRoutes);
+  await app.register(adminRoutes);
 
   app.addHook('onClose', async () => {
     if (!opts.db) ctx.db.close();
