@@ -1,5 +1,5 @@
 // iPad frame controller. Safari 9 / ES5: XHR, setTimeout, CSS transitions on two stacked layers.
-import { createPicker, createHistory, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
+import { createPicker, createHistory, switchOnRotate, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
 import { getJSON } from './xhr';
 
 interface FrameSettings {
@@ -42,6 +42,7 @@ var key = param('k');
 var picker = createPicker();
 var history = createHistory(50);
 var paused = false;
+var current: FrameItem | null = null; // photo on screen
 var loadToken = 0;
 var settings: FrameSettings | null = null;
 var version = -1;
@@ -233,6 +234,7 @@ function load(it: FrameItem, isNew: boolean): void {
     consecutiveErrors = 0;
     dbg.imgOk++;
     if (isNew) history.push(it);
+    current = it;
     swapTo(it, photoUrl, blurUrl);
     schedule(step, paused ? OFF_CHECK_MS : (settings ? settings.secondsPerPhoto : 30) * 1000);
   };
@@ -357,7 +359,12 @@ function start(): void {
   document.addEventListener('touchend', onTap, false);
   document.addEventListener('click', onTap, false);
   window.addEventListener('orientationchange', function () {
-    if (mode === 'photos') schedule(step, 600);
+    // Only replace the photo if it no longer fits the chosen orientation mode (and never while paused).
+    // Safari 9 may still report the old size when the event fires: check a moment later.
+    setTimeout(function () {
+      if (mode !== 'photos' || paused || !current || !settings) return;
+      if (switchOnRotate(current.orientation, screenOrientation(), settings.orientationMode)) showNext();
+    }, 600);
   });
 }
 

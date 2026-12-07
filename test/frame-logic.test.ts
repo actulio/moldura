@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isOnNow, createPicker, clockPosition, createHistory, type FrameItem } from '../frame/src/logic.js';
+import { isOnNow, createPicker, clockPosition, createHistory, switchOnRotate, type FrameItem } from '../frame/src/logic.js';
 
 function at(hhmm: string): Date {
   const [h, m] = hhmm.split(':').map(Number);
@@ -167,5 +167,19 @@ describe('createHistory', () => {
     h.retain({ a: true, c: true });
     expect(h.back()).toBe(a);
     expect(h.forward()).toBe(c);
+  });
+});
+
+describe('switchOnRotate', () => {
+  it('never switches in "all" mode', () => {
+    expect(switchOnRotate('landscape', 'portrait', 'all')).toBe(false);
+  });
+  it('keeps photos that still fit the screen, and squares', () => {
+    expect(switchOnRotate('portrait', 'portrait', 'prefer')).toBe(false);
+    expect(switchOnRotate('square', 'landscape', 'only')).toBe(false);
+  });
+  it('switches a photo that no longer fits in "prefer" and "only"', () => {
+    expect(switchOnRotate('landscape', 'portrait', 'prefer')).toBe(true);
+    expect(switchOnRotate('portrait', 'landscape', 'only')).toBe(true);
   });
 });

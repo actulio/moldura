@@ -193,3 +193,9 @@ export function createHistory(max: number): History {
     },
   };
 }
+
+/** After the iPad rotates: replace the current photo only if it no longer fits the orientation mode. */
+export function switchOnRotate(photo: Orientation, screen: ScreenOrientation, mode: OrientationMode): boolean {
+  if (mode === 'all') return false;
+  return !matches(photo, screen);
+}
