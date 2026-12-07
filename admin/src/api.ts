@@ -25,6 +25,7 @@ export interface Settings {
   offScreen: 'black' | 'clock';
   orientationMode: 'all' | 'prefer' | 'only';
   overlay: boolean;
+  overlaySize: 'small' | 'medium' | 'large' | 'xlarge';
   frameLang: 'pt' | 'en';
 }
 

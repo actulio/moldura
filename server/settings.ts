@@ -3,6 +3,9 @@ import type { DB } from './db.js';
 
 export type Lang = 'pt' | 'en';
 
+export type OverlaySize = 'small' | 'medium' | 'large' | 'xlarge';
+const OVERLAY_SIZES: OverlaySize[] = ['small', 'medium', 'large', 'xlarge'];
+
 export interface Settings {
   secondsPerPhoto: number;
   scheduleEnabled: boolean;
@@ -11,6 +14,7 @@ export interface Settings {
   offScreen: 'black' | 'clock';
   orientationMode: 'all' | 'prefer' | 'only';
   overlay: boolean;
+  overlaySize: OverlaySize;
   frameLang: Lang;
 }
 
@@ -22,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   offScreen: 'clock',
   orientationMode: 'all',
   overlay: true,
+  overlaySize: 'medium',
   frameLang: 'pt',
 };
 
@@ -42,6 +47,7 @@ const validators: { [K in keyof Settings]: (v: unknown) => boolean } = {
   offScreen: (v) => v === 'black' || v === 'clock',
   orientationMode: (v) => v === 'all' || v === 'prefer' || v === 'only',
   overlay: (v) => typeof v === 'boolean',
+  overlaySize: (v) => OVERLAY_SIZES.indexOf(v as OverlaySize) >= 0,
   frameLang: (v) => v === 'pt' || v === 'en',
 };
 

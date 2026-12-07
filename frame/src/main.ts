@@ -1,5 +1,5 @@
 // iPad frame controller. Safari 9 / ES5: XHR, setTimeout, CSS transitions on two stacked layers.
-import { createPicker, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
+import { createPicker, createHistory, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
 import { getJSON } from './xhr';
 
 interface FrameSettings {
@@ -10,6 +10,7 @@ interface FrameSettings {
   offScreen: 'black' | 'clock';
   orientationMode: OrientationMode;
   overlay: boolean;
+  overlaySize: 'small' | 'medium' | 'large' | 'xlarge';
   frameLang: 'pt' | 'en';
 }
 
@@ -39,6 +40,9 @@ function param(name: string): string | null {
 
 var key = param('k');
 var picker = createPicker();
+var history = createHistory(50);
+var paused = false;
+var loadToken = 0;
 var settings: FrameSettings | null = null;
 var version = -1;
 var hasItems = false;
@@ -57,6 +61,10 @@ var placeEl = $('place');
 var offEl = $('off');
 var clockEl = $('clock');
 var messageEl = $('message');
+var controlsEl = $('controls');
+var badgeEl = $('paused-badge');
+var CONTROLS_HIDE_MS = 5000;
+var controlsTimer: number | null = null;
 
 // ---- ?debug=1 status panel ----
 
@@ -74,7 +82,7 @@ function debugDraw(): void {
     'hora do iPad: ' + now.toString(),
     'tela: ' + window.innerWidth + 'x' + window.innerHeight + ' (' + screenOrientation() + ')',
     'poll: ' + dbg.poll + ' (x' + dbg.polls + ') · versão ' + version,
-    'fotos na lista: ' + playlistCount + ' · modo: ' + mode,
+    'fotos na lista: ' + playlistCount + ' · modo: ' + mode + (paused ? ' (pausado)' : ''),
     'agenda: ' + (settings ? (settings.scheduleEnabled ? settings.onTime + '–' + settings.offTime + ' → ' + (isOnNow(settings, now) ? 'ligada' : 'desligada') : 'sem agenda') : '?') +
       ' · orientação: ' + (settings ? settings.orientationMode : '?'),
     'imagens ok: ' + dbg.imgOk + ' · falhas: ' + dbg.imgFail + (dbg.lastFail ? ' (' + dbg.lastFail + ')' : ''),
@@ -132,6 +140,8 @@ function drawClock(): void {
 function enterOff(): void {
   if (mode !== 'off') {
     mode = 'off';
+    paused = false;
+    hideControls();
     for (var i = 0; i < layers.length; i++) clearLayer(i);
     overlay.className = '';
   }
@@ -180,7 +190,7 @@ function showOverlay(it: FrameItem): void {
   dateEl.style.display = it.dateText ? 'block' : 'none';
   placeEl.textContent = it.placeText || '';
   placeEl.style.display = it.placeText ? 'block' : 'none';
-  overlay.className = 'visible';
+  overlay.className = 'visible size-' + (settings.overlaySize || 'medium');
 }
 
 function step(): void {
@@ -191,27 +201,44 @@ function step(): void {
   }
   // No dark hours when the schedule is off: do the daily refresh around 03:00 instead.
   if (!settings.scheduleEnabled && new Date().getHours() === 3) maybeDailyReload();
-  var it = picker.next(screenOrientation(), settings.orientationMode);
+  // Paused: keep the photo, but still check the schedule now and then.
+  if (paused && mode === 'photos') return schedule(step, OFF_CHECK_MS);
+  showNext();
+}
+
+function showNext(): void {
+  var it = history.forward();
+  if (it) return load(it, false);
+  it = settings ? picker.next(screenOrientation(), settings.orientationMode) : null;
   if (!it) {
     enterOff();
     return schedule(step, OFF_CHECK_MS);
   }
-  load(it);
+  load(it, true);
 }
 
-function load(it: FrameItem): void {
+function showPrev(): void {
+  var it = history.back();
+  if (it) load(it, false);
+}
+
+function load(it: FrameItem, isNew: boolean): void {
+  var token = ++loadToken;
   var photoUrl = withKey(it.src);
   var blurUrl = withKey(it.blur);
   var img = new Image();
   img.onload = function () {
     img.onload = img.onerror = null;
+    if (token !== loadToken) return; // a newer prev/next tap won
     consecutiveErrors = 0;
     dbg.imgOk++;
+    if (isNew) history.push(it);
     swapTo(it, photoUrl, blurUrl);
-    schedule(step, (settings ? settings.secondsPerPhoto : 30) * 1000);
+    schedule(step, paused ? OFF_CHECK_MS : (settings ? settings.secondsPerPhoto : 30) * 1000);
   };
   img.onerror = function () {
     img.onload = img.onerror = null;
+    if (token !== loadToken) return;
     // Deleted photo or server down: skip, but back off if everything fails.
     consecutiveErrors++;
     dbg.imgFail++;
@@ -219,6 +246,55 @@ function load(it: FrameItem): void {
     schedule(step, consecutiveErrors > 5 ? OFF_CHECK_MS : 1000);
   };
   img.src = photoUrl;
+}
+
+// ---- tap controls: prev / pause-play / next ----
+
+function hideControls(): void {
+  controlsEl.className = paused ? 'paused' : '';
+  badgeEl.className = paused && mode === 'photos' ? 'visible' : '';
+  if (controlsTimer !== null) {
+    clearTimeout(controlsTimer);
+    controlsTimer = null;
+  }
+}
+
+function showControls(): void {
+  controlsEl.className = 'visible' + (paused ? ' paused' : '');
+  badgeEl.className = '';
+  if (controlsTimer !== null) clearTimeout(controlsTimer);
+  controlsTimer = setTimeout(hideControls, CONTROLS_HIDE_MS) as unknown as number;
+}
+
+function actionOf(el: Node | null): string | null {
+  while (el && el !== document.body) {
+    var a = (el as Element).getAttribute ? (el as Element).getAttribute('data-action') : null;
+    if (a) return a;
+    el = el.parentNode;
+  }
+  return null;
+}
+
+function onTap(e: Event): void {
+  if (e.type === 'touchend') e.preventDefault(); // no extra synthetic click
+  if (mode !== 'photos') return;
+  var visible = controlsEl.className.indexOf('visible') >= 0;
+  var action = visible ? actionOf(e.target as Node) : null;
+  if (!action) {
+    if (visible) hideControls();
+    else showControls();
+    return;
+  }
+  if (action === 'toggle') {
+    paused = !paused;
+    // Resuming: next photo after the normal interval.
+    schedule(step, paused ? OFF_CHECK_MS : (settings ? settings.secondsPerPhoto : 30) * 1000);
+  } else if (action === 'next') {
+    showNext();
+  } else if (action === 'prev') {
+    showPrev();
+  }
+  showControls();
 }
 
 function swapTo(it: FrameItem, photoUrl: string, blurUrl: string): void {
@@ -260,6 +336,9 @@ function poll(): void {
     version = data.version;
     settings = data.settings;
     picker.setPlaylist(data.playlist);
+    var ids: { [id: string]: boolean } = {};
+    for (var i = 0; i < data.playlist.length; i++) ids[data.playlist[i].id] = true;
+    history.retain(ids);
     hasItems = data.playlist.length > 0;
     playlistCount = data.playlist.length;
     // Start right away on first load, or when photos/settings changed while dark.
@@ -275,6 +354,8 @@ function start(): void {
   enterOff(); // black/clock until the first photo is ready
   poll();
   setInterval(poll, POLL_MS);
+  document.addEventListener('touchend', onTap, false);
+  document.addEventListener('click', onTap, false);
   window.addEventListener('orientationchange', function () {
     if (mode === 'photos') schedule(step, 600);
   });

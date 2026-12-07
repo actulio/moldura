@@ -57,6 +57,56 @@ html, body {
 #overlay.visible { opacity: 1; }
 #date { font-size: 22px; font-weight: 300; }
 #place { font-size: 17px; font-weight: 300; opacity: 0.85; margin-top: 2px; }
+#overlay.size-small #date { font-size: 17px; }
+#overlay.size-small #place { font-size: 13px; }
+#overlay.size-large { padding-bottom: 28px; }
+#overlay.size-large #date { font-size: 32px; }
+#overlay.size-large #place { font-size: 24px; margin-top: 4px; }
+#overlay.size-xlarge { padding: 90px 36px 34px 36px; }
+#overlay.size-xlarge #date { font-size: 44px; }
+#overlay.size-xlarge #place { font-size: 32px; margin-top: 6px; }
+
+/* tap the screen to show prev / pause-play / next; they hide again after a few seconds */
+#controls {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 5;
+  opacity: 0;
+  visibility: hidden;
+  -webkit-transition: opacity 0.3s, visibility 0.3s;
+  transition: opacity 0.3s, visibility 0.3s;
+}
+#controls.visible { opacity: 1; visibility: visible; }
+#controls .btn {
+  display: inline-block;
+  width: 76px;
+  height: 76px;
+  margin-left: 16px;
+  border-radius: 38px;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  cursor: pointer;
+}
+#controls svg, #paused-badge svg { fill: #fff; }
+#controls svg { width: 40px; height: 40px; margin: 18px; }
+#controls .i-play { display: none; }
+#controls.paused .i-play { display: block; }
+#controls.paused .i-pause { display: none; }
+#paused-badge {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 4;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.4);
+  opacity: 0.7;
+  display: none;
+}
+#paused-badge.visible { display: block; }
+#paused-badge svg { width: 24px; height: 24px; margin: 6px; }
 
 #off {
   background: #000;

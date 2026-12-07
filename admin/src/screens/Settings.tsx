@@ -92,6 +92,15 @@ export function SettingsScreen() {
           <input type="checkbox" checked={s.overlay} onChange={(e) => save({ overlay: e.currentTarget.checked })} />
         </label>
         <label>
+          {t('settings.overlaySize')}
+          <select value={s.overlaySize} disabled={!s.overlay} onChange={(e) => save({ overlaySize: e.currentTarget.value as Settings['overlaySize'] })}>
+            <option value="small">{t('settings.sizeSmall')}</option>
+            <option value="medium">{t('settings.sizeMedium')}</option>
+            <option value="large">{t('settings.sizeLarge')}</option>
+            <option value="xlarge">{t('settings.sizeXlarge')}</option>
+          </select>
+        </label>
+        <label>
           {t('settings.frameLang')}
           <select value={s.frameLang} onChange={(e) => save({ frameLang: e.currentTarget.value as 'pt' | 'en' })}>
             <option value="pt">Português</option>

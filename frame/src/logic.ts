@@ -149,3 +149,47 @@ export function clockPosition(d: Date, w: number, h: number): { x: number; y: nu
 function frac(v: number): number {
   return v - Math.floor(v);
 }
+
+export interface History {
+  /** Records a newly shown photo; anything "forward" of the current position is dropped. */
+  push(it: FrameItem): void;
+  back(): FrameItem | null;
+  forward(): FrameItem | null;
+  /** Drops photos that left the playlist (keeps the current position on the nearest survivor). */
+  retain(ids: { [id: string]: boolean }): void;
+}
+
+export function createHistory(max: number): History {
+  var items: FrameItem[] = [];
+  var pos = -1;
+  return {
+    push: function (it) {
+      items = items.slice(0, pos + 1);
+      items.push(it);
+      if (items.length > max) items = items.slice(items.length - max);
+      pos = items.length - 1;
+    },
+    back: function () {
+      if (pos <= 0) return null;
+      pos--;
+      return items[pos];
+    },
+    forward: function () {
+      if (pos >= items.length - 1) return null;
+      pos++;
+      return items[pos];
+    },
+    retain: function (ids) {
+      var kept: FrameItem[] = [];
+      var newPos = -1;
+      for (var i = 0; i < items.length; i++) {
+        if (ids[items[i].id]) {
+          kept.push(items[i]);
+          if (i <= pos) newPos = kept.length - 1;
+        }
+      }
+      items = kept;
+      pos = newPos;
+    },
+  };
+}

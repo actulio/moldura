@@ -22,6 +22,7 @@ describe('settings', () => {
       offScreen: 'clock',
       orientationMode: 'all',
       overlay: true,
+      overlaySize: 'medium',
       frameLang: 'pt',
     });
   });
@@ -47,6 +48,8 @@ describe('settings', () => {
     expect(() => updateSettings(db, { secondsPerPhoto: 10.5 })).toThrow(ValidationError);
     expect(() => updateSettings(db, { orientationMode: 'x' as never })).toThrow(ValidationError);
     expect(() => updateSettings(db, { overlay: 'yes' as never })).toThrow(ValidationError);
+    expect(() => updateSettings(db, { overlaySize: 'huge' as never })).toThrow(ValidationError);
+    expect(updateSettings(db, { overlaySize: 'xlarge' }).overlaySize).toBe('xlarge');
     expect(() => updateSettings(db, { bogus: 1 } as never)).toThrow(ValidationError);
   });
 

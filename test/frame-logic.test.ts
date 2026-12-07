@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isOnNow, createPicker, clockPosition, type FrameItem } from '../frame/src/logic.js';
+import { isOnNow, createPicker, clockPosition, createHistory, type FrameItem } from '../frame/src/logic.js';
 
 function at(hhmm: string): Date {
   const [h, m] = hhmm.split(':').map(Number);
@@ -117,5 +117,55 @@ describe('clockPosition', () => {
       expect(p.y).toBeGreaterThanOrEqual(76);
       expect(p.y).toBeLessThanOrEqual(692);
     }
+  });
+});
+
+describe('createHistory', () => {
+  const a = item('a', 'portrait');
+  const b = item('b', 'portrait');
+  const c = item('c', 'portrait');
+
+  it('goes back and forward through shown photos', () => {
+    const h = createHistory(10);
+    expect(h.back()).toBeNull();
+    h.push(a);
+    h.push(b);
+    h.push(c);
+    expect(h.forward()).toBeNull();
+    expect(h.back()).toBe(b);
+    expect(h.back()).toBe(a);
+    expect(h.back()).toBeNull();
+    expect(h.forward()).toBe(b);
+    expect(h.forward()).toBe(c);
+    expect(h.forward()).toBeNull();
+  });
+
+  it('drops the forward part when a new photo is pushed after going back', () => {
+    const h = createHistory(10);
+    h.push(a);
+    h.push(b);
+    h.back();
+    h.push(c);
+    expect(h.forward()).toBeNull();
+    expect(h.back()).toBe(a);
+  });
+
+  it('keeps at most max entries', () => {
+    const h = createHistory(2);
+    h.push(a);
+    h.push(b);
+    h.push(c);
+    expect(h.back()).toBe(b);
+    expect(h.back()).toBeNull();
+  });
+
+  it('forgets photos no longer in the playlist', () => {
+    const h = createHistory(10);
+    h.push(a);
+    h.push(b);
+    h.push(c);
+    h.retain({ a: true, c: true });
+    expect(h.back()).toBe(a);
+    expect(h.forward()).toBe(c);
   });
 });
