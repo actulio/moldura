@@ -30,6 +30,7 @@ describe('frame build', () => {
     const html = readFileSync(join(root, 'dist/frame/index.html'), 'utf8');
     expect(html).toContain('apple-mobile-web-app-capable');
     expect(html).toContain('/frame.js');
+    expect(html).toContain('id="debug"');
     readFileSync(join(root, 'dist/frame/frame.css'), 'utf8');
   });
 });

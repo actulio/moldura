@@ -58,6 +58,37 @@ var offEl = $('off');
 var clockEl = $('clock');
 var messageEl = $('message');
 
+// ---- ?debug=1 status panel ----
+
+var debug = param('debug') === '1';
+var debugEl = $('debug');
+var playlistCount = 0;
+var dbg = { poll: 'pending', polls: 0, imgOk: 0, imgFail: 0, lastFail: '' };
+var debugErrors = '';
+
+function debugDraw(): void {
+  if (!debug) return;
+  var now = new Date();
+  var lines = [
+    'JS ok · ' + navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/, '$1'),
+    'hora do iPad: ' + now.toString(),
+    'tela: ' + window.innerWidth + 'x' + window.innerHeight + ' (' + screenOrientation() + ')',
+    'poll: ' + dbg.poll + ' (x' + dbg.polls + ') · versão ' + version,
+    'fotos na lista: ' + playlistCount + ' · modo: ' + mode,
+    'agenda: ' + (settings ? (settings.scheduleEnabled ? settings.onTime + '–' + settings.offTime + ' → ' + (isOnNow(settings, now) ? 'ligada' : 'desligada') : 'sem agenda') : '?') +
+      ' · orientação: ' + (settings ? settings.orientationMode : '?'),
+    'imagens ok: ' + dbg.imgOk + ' · falhas: ' + dbg.imgFail + (dbg.lastFail ? ' (' + dbg.lastFail + ')' : ''),
+  ];
+  debugEl.style.display = 'block';
+  debugEl.textContent = lines.join('\n') + (debugErrors ? '\n' + debugErrors : '');
+}
+
+if (debug) {
+  // keep errors caught by the inline handler in index.html
+  debugErrors = debugEl.textContent || '';
+  setInterval(debugDraw, 2000);
+}
+
 function lang(): 'pt' | 'en' {
   if (settings) return settings.frameLang;
   return /^en/i.test(navigator.language || '') ? 'en' : 'pt';
@@ -175,6 +206,7 @@ function load(it: FrameItem): void {
   img.onload = function () {
     img.onload = img.onerror = null;
     consecutiveErrors = 0;
+    dbg.imgOk++;
     swapTo(it, photoUrl, blurUrl);
     schedule(step, (settings ? settings.secondsPerPhoto : 30) * 1000);
   };
@@ -182,6 +214,8 @@ function load(it: FrameItem): void {
     img.onload = img.onerror = null;
     // Deleted photo or server down: skip, but back off if everything fails.
     consecutiveErrors++;
+    dbg.imgFail++;
+    dbg.lastFail = it.src;
     schedule(step, consecutiveErrors > 5 ? OFF_CHECK_MS : 1000);
   };
   img.src = photoUrl;
@@ -211,6 +245,9 @@ function swapTo(it: FrameItem, photoUrl: string, blurUrl: string): void {
 
 function poll(): void {
   getJSON(withKey('/api/frame/state'), function (err, data?: FrameState) {
+    dbg.polls++;
+    dbg.poll = err ? 'ERRO ' + err.status : 'ok';
+    debugDraw();
     if (err) {
       if (err.status === 404) showMessage(MESSAGES[lang()].badKey);
       return; // keep going with what we have
@@ -224,6 +261,7 @@ function poll(): void {
     settings = data.settings;
     picker.setPlaylist(data.playlist);
     hasItems = data.playlist.length > 0;
+    playlistCount = data.playlist.length;
     // Start right away on first load, or when photos/settings changed while dark.
     if (first || (!hadItems && hasItems) || mode !== 'photos') step();
   });

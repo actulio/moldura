@@ -87,3 +87,17 @@ html, body {
   display: none;
 }
 #message.visible { display: block; }
+
+#debug {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #6f6;
+  font: 13px/1.4 Menlo, Courier, monospace;
+  white-space: pre-wrap;
+  display: none;
+}

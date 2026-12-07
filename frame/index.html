@@ -21,6 +21,17 @@
   </div>
   <div id="off"><div id="clock"></div></div>
   <div id="message"></div>
+  <div id="debug"></div>
+  <script>
+    // ?debug=1: show script errors on screen (Safari 9 on the iPad has no easy console).
+    if (/[?&]debug=1/.test(window.location.search)) {
+      window.onerror = function (msg, src, line) {
+        var el = document.getElementById('debug');
+        el.style.display = 'block';
+        el.appendChild(document.createTextNode('ERRO: ' + msg + ' (' + src + ':' + line + ')\n'));
+      };
+    }
+  </script>
   <script src="/frame.js"></script>
 </body>
 </html>
