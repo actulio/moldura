@@ -44,7 +44,7 @@ function lanIp(): string {
 /** What `host` resolves to through ~/.ssh/config (the iPad's IP). */
 function sshHostName(h: string): string {
   try {
-    const m = /^hostname (.+)$/m.exec(execFileSync('ssh', ['-G', h], { encoding: 'utf8' }));
+    const m = /^hostname (.+)$/m.exec(execFileSync('ssh', ['-G', h], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
     return m ? m[1] : h;
   } catch {
     return h;

@@ -97,7 +97,7 @@ export function SettingsScreen() {
             <option value="landscape">{t('settings.lockLandscape')}</option>
           </select>
         </label>
-        <label class="row between">
+        <label class="row between subtle">
           {t('settings.dimWhenOff')}
           <input type="checkbox" checked={s.dimWhenOff} onChange={(e) => save({ dimWhenOff: e.currentTarget.checked })} />
         </label>
@@ -124,7 +124,7 @@ export function SettingsScreen() {
             <option value="en">English</option>
           </select>
         </label>
-        <label class="row between">
+        <label class="row between subtle">
           {t('settings.keepOriginals')}
           <input type="checkbox" checked={s.keepOriginals} onChange={(e) => save({ keepOriginals: e.currentTarget.checked })} />
         </label>
