@@ -62,7 +62,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 
 /* settings: one option per row, more air, thin line between options */
 .settings .card > label,
-.settings .card > .row { margin: 0; padding: 12px 0; }
+.settings .card > .row { margin: 0; padding: 16px 0; }
 .settings .card > label ~ label,
 .settings .card > label ~ .row,
 .settings .card > .row ~ label { border-top: 1px solid var(--line); }
@@ -72,7 +72,7 @@ input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; 
 .settings .card > :first-child:not(h3) { padding-top: 0; }
 .settings .card > label:last-child,
 .settings .card > .row:last-child { padding-bottom: 0; }
-.settings .card > .hint { margin: -6px 0 10px; }
+.settings .card > .hint { margin: -10px 0 14px; }
 
 button { background: var(--line); border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
 button:disabled { opacity: 0.5; }
