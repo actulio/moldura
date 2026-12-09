@@ -11,6 +11,7 @@ describe('ⓘ info screen', () => {
     expect(all).toContain('09/12/2026 10:05 · 11 fotos');
     expect(all).toContain('192.168.1.9');
     expect(all).toContain('nada expira');
+    expect(all).toContain('npm run reset-password');
   });
 
   it('has the same sections in English, and works before the first sync', () => {

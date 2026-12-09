@@ -59,6 +59,11 @@ export function Auth({ setup, onDone }: { setup: boolean; onDone: () => Promise<
       <button class="primary" disabled={busy}>
         {setup ? t('auth.create') : t('auth.login')}
       </button>
+      {!setup && (
+        <p class="hint">
+          {t('auth.forgot')} <code>npm run reset-password</code>
+        </p>
+      )}
     </form>
   );
 }

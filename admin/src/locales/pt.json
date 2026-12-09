@@ -84,5 +84,6 @@
   "settings.lockNone": "Não travar (segue o iPad)",
   "settings.lockPortrait": "Retrato",
   "settings.lockLandscape": "Paisagem",
-  "settings.dimWhenOff": "Diminuir o brilho fora do horário"
+  "settings.dimWhenOff": "Diminuir o brilho fora do horário",
+  "auth.forgot": "Esqueceu a senha? No Mac, na pasta do projeto, rode:"
 }

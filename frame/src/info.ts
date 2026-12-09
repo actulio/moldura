@@ -45,6 +45,7 @@ export function infoSections(info: SyncInfo | null, photoCount: number, lang: 'p
             : 'The iPad updates within a minute. If the admin address does not open, the Mac\'s IP changed: check it with',
           code: 'ipconfig getifaddr en0',
         },
+        { text: pt ? 'Esqueceu a senha do painel? No Mac, na pasta do projeto:' : 'Forgot the admin password? On the Mac, in the project folder:', code: 'npm run reset-password' },
       ],
     },
     {
