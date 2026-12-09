@@ -73,7 +73,7 @@ const remote = [
 
 console.log(`→ ${host}:${REMOTE_DIR} (${summary})`);
 // COPYFILE_DISABLE: no macOS ._ resource-fork files in the archive.
-const tar = spawn('tar', ['-C', staging, '-cf', '-', '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const tar = spawn('tar', ['--no-xattrs', '--no-mac-metadata', '--no-acls', '-C', staging, '-cf', '-', '.'], { env: { ...process.env, COPYFILE_DISABLE: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const ssh = spawn('ssh', [host, remote], { stdio: ['pipe', 'inherit', 'inherit'] });
 tar.stdout.pipe(ssh.stdin);
 
