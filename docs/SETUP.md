@@ -151,16 +151,16 @@ Todas as sessões são encerradas. / All sessions are logged out.
 
 ## 5. Checklist no iPad · On-device checklist
 
-Anote os resultados em `docs/ONDEVICE.md`. / Record results in `docs/ONDEVICE.md`.
+Verificado pelo usuário no iPad (2026-12-09). / Checked by the user on the iPad (2026-12-09).
 
-- [ ] Abre pela Tela de Início em tela cheia / opens full-screen from the Home Screen
-- [ ] Fotos trocam com transição suave / photos cross-fade smoothly
-- [ ] Data e local legíveis / date and place readable
-- [ ] Girar o iPad muda o encaixe (e o filtro em "só as que combinam") / rotating changes the fit (and the "only matching" filter)
-- [ ] Fora do horário: relógio discreto ou tela preta / off hours: dim clock or black screen
-- [ ] Mudanças no painel aparecem em ~1 min / admin changes show up within ~1 min
-- [ ] Desligar e religar o servidor não trava a moldura / restarting the server doesn't break the frame
-- [ ] Roda a noite toda sem travar o Safari / runs overnight without Safari crashing
+- [x] Abre pela Tela de Início em tela cheia / opens full-screen from the Home Screen
+- [x] Fotos trocam com transição suave / photos cross-fade smoothly
+- [x] Data e local legíveis / date and place readable
+- [x] Girar o iPad muda o encaixe (e o filtro em "só as que combinam") / rotating changes the fit (and the "only matching" filter)
+- [x] Fora do horário: relógio discreto ou tela preta / off hours: dim clock or black screen
+- [x] Mudanças no painel aparecem em ~1 min / admin changes show up within ~1 min
+- [x] Desligar e religar o servidor não trava a moldura / restarting the server doesn't break the frame
+- [x] Roda a noite toda sem travar o Safari / runs overnight without Safari crashing
 
 ---
 

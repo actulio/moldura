@@ -1,6 +1,20 @@
 # Moldura: native iPad app (jailbroken iPad mini 1). Inventory and plan
 
-Status: done (2026-12-09). iPad downgraded to 8.4.1 + jailbroken, app installed and running, merged to main.
+Status: **done** (2026-12-09). iPad downgraded to 8.4.1 + jailbroken, app installed and running, merged to main and pushed.
+
+## Ledger
+
+- [x] Step 0: downgrade 9.3.5 → 8.4.1 with Legacy-iOS-Kit (kDFU needed a temporary Carbon jailbreak first), jailbreak during restore
+- [x] OpenSSH, key login (`ssh moldura-ipad`), root/mobile passwords changed
+- [x] Toolchain: Theos + iPhoneOS10.3 SDK (patched libobjc stub) + cctools-port ld64, in `../jailbreak-ipad/`
+- [x] Native app: UIWebView wrapper, screen always on, no status bar, JS ↔ native bridge
+- [x] New settings: lock orientation, dim the backlight outside the hours
+- [x] `npm run ipad:sync`: photos + settings over SSH (tar | ssh, atomic swap)
+- [x] Off-hours clock: centered, large
+- [x] ⓘ how-to screen on the iPad (admin link, sync, SSH, what never expires, password reset)
+- [x] Admin: password-reset hint on the login page; settings page restyle (headings, spacing, separators)
+- [x] Jailbreak survives a restart (untethered), checked by the user
+- [x] Docs: README, SETUP section 6, this file
 
 Sources read: README, docs/SETUP.md, frame/ (index.html, frame.css, src/main.ts, logic.ts, xhr.ts),
 server/ (settings, routes, images, library), admin/ screen list, scripts/build-frame.mjs.
