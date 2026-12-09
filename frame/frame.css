@@ -93,6 +93,63 @@ html, body {
 #controls .i-play { display: none; }
 #controls.paused .i-play { display: block; }
 #controls.paused .i-pause { display: none; }
+/* ⓘ: only in the iPad app; off-hours it is the only button */
+#controls .btn-info { display: none; }
+body.native #controls .btn-info { display: inline-block; }
+#controls.off .btn { display: none; }
+body.native #controls.off .btn-info { display: inline-block; }
+
+#info {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  background: rgba(0, 0, 0, 0.6);
+  display: none;
+}
+#info.visible { display: block; }
+#info .info-box {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  left: 50%;
+  width: 88%;
+  max-width: 700px;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+  padding: 22px 30px;
+  border-radius: 16px;
+  background: #1c1c1e;
+  color: #eee;
+}
+#info .info-close {
+  float: right;
+  width: 52px;
+  height: 52px;
+  line-height: 52px;
+  margin: -8px -14px 0 0;
+  text-align: center;
+  font-size: 26px;
+  color: #aaa;
+}
+#info h1 { font-size: 26px; font-weight: 500; margin: 4px 0 6px 0; }
+#info h2 { font-size: 17px; font-weight: 600; color: #8fc3ff; margin: 22px 0 6px 0; text-transform: uppercase; letter-spacing: 1px; }
+#info p { font-size: 18px; line-height: 1.35; margin: 10px 0 6px 0; }
+#info .code {
+  font: 17px/1.35 Menlo, Courier, monospace;
+  background: #000;
+  color: #9f9;
+  padding: 8px 12px;
+  border-radius: 8px;
+  word-break: break-all;
+  -webkit-user-select: text;
+}
+
 #paused-badge {
   position: absolute;
   top: 18px;

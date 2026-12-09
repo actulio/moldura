@@ -4,10 +4,20 @@ import { getSettings, getVersion, type Settings } from './settings.js';
 import { playlistPhotos } from './library.js';
 import { formatDate, formatPlace } from './format.js';
 
+/** Written by `npm run ipad:sync` for the app's ⓘ screen. */
+export interface IpadSyncInfo {
+  adminUrl: string;
+  ipadHost: string;
+  projectDir: string;
+  syncedAt: string;
+}
+
 /** What the iPad app reads from /var/mobile/Media/Moldura/state.json (same shape as /api/frame/state). */
 export interface IpadState {
   version: string;
   debug: boolean;
+  /** For the app's ⓘ screen; not part of the version (a re-sync alone doesn't restart the slideshow). */
+  info?: IpadSyncInfo;
   settings: Settings;
   playlist: {
     id: string;

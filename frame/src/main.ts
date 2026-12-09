@@ -3,6 +3,7 @@
 // pushes state.json through window.molduraState and receives commands via moldura:// URLs).
 import { createPicker, createHistory, switchOnRotate, isOnNow, clockPosition, clockFontSize, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
 import { getJSON } from './xhr';
+import { infoSections, type SyncInfo } from './info';
 
 interface FrameSettings {
   secondsPerPhoto: number;
@@ -20,6 +21,7 @@ interface FrameSettings {
 interface FrameState {
   version: number | string;
   debug?: boolean;
+  info?: SyncInfo;
   settings: FrameSettings;
   playlist: FrameItem[];
 }
@@ -133,6 +135,12 @@ function nativeCall(cmd: string): void {
 }
 
 var dimmed = false;
+/** Backlight down only while really off-hours with photos waiting, and not while the controls or ⓘ screen are up. */
+function refreshDim(force?: boolean): void {
+  var want = mode === 'off' && !uiOpen() && !!settings && settings.dimWhenOff !== false && hasItems && !isOnNow(settings, new Date());
+  setDimmed(want, force);
+}
+
 function setDimmed(on: boolean, force?: boolean): void {
   if (!isNative || (on === dimmed && !force)) return;
   dimmed = on;
@@ -191,7 +199,7 @@ function enterOff(): void {
     overlay.className = '';
   }
   offEl.className = 'visible';
-  setDimmed(!!settings && settings.dimWhenOff !== false && hasItems);
+  refreshDim();
   var showClock = !settings || settings.offScreen === 'clock';
   clockEl.style.display = showClock ? 'block' : 'none';
   if (showClock) {
@@ -305,13 +313,63 @@ function hideControls(): void {
     clearTimeout(controlsTimer);
     controlsTimer = null;
   }
+  refreshDim();
 }
 
 function showControls(): void {
-  controlsEl.className = 'visible' + (paused ? ' paused' : '');
+  // Off-hours (app only): just the ⓘ button.
+  controlsEl.className = 'visible' + (paused ? ' paused' : '') + (mode !== 'photos' ? ' off' : '');
   badgeEl.className = '';
   if (controlsTimer !== null) clearTimeout(controlsTimer);
   controlsTimer = setTimeout(hideControls, CONTROLS_HIDE_MS) as unknown as number;
+  refreshDim();
+}
+
+function uiOpen(): boolean {
+  return controlsEl.className.indexOf('visible') >= 0 || infoEl.className === 'visible';
+}
+
+// ---- ⓘ "how to use" screen (app only) ----
+
+var infoEl = $('info');
+var infoBody = $('info-body');
+var syncInfo: SyncInfo | null = null;
+var INFO_HIDE_MS = 3 * 60 * 1000;
+var infoTimer: number | null = null;
+
+function el(tag: string, cls: string, text?: string): HTMLElement {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function openInfo(): void {
+  hideControls();
+  infoBody.innerHTML = '';
+  infoBody.appendChild(el('h1', '', lang() === 'pt' ? 'Moldura — como usar' : 'Moldura — how to use'));
+  var sections = infoSections(syncInfo, playlistCount, lang());
+  for (var i = 0; i < sections.length; i++) {
+    infoBody.appendChild(el('h2', '', sections[i].title));
+    for (var j = 0; j < sections[i].lines.length; j++) {
+      var line = sections[i].lines[j];
+      infoBody.appendChild(el('p', '', line.text));
+      if (line.code) infoBody.appendChild(el('div', 'code', line.code));
+    }
+  }
+  infoEl.className = 'visible';
+  if (infoTimer !== null) clearTimeout(infoTimer);
+  infoTimer = setTimeout(closeInfo, INFO_HIDE_MS) as unknown as number;
+  refreshDim();
+}
+
+function closeInfo(): void {
+  infoEl.className = '';
+  if (infoTimer !== null) {
+    clearTimeout(infoTimer);
+    infoTimer = null;
+  }
+  refreshDim();
 }
 
 function actionOf(el: Node | null): string | null {
@@ -325,7 +383,13 @@ function actionOf(el: Node | null): string | null {
 
 function onTap(e: Event): void {
   if (e.type === 'touchend') e.preventDefault(); // no extra synthetic click
-  if (mode !== 'photos') return;
+  if (infoEl.className === 'visible') {
+    // close with ✕ or a tap outside the box
+    var t = e.target as Node;
+    if (actionOf(t) === 'info-close' || !infoBody.parentNode || !(infoBody.parentNode as Node).contains(t)) closeInfo();
+    return;
+  }
+  if (mode !== 'photos' && !isNative) return;
   var visible = controlsEl.className.indexOf('visible') >= 0;
   var action = visible ? actionOf(e.target as Node) : null;
   if (!action) {
@@ -333,6 +397,8 @@ function onTap(e: Event): void {
     else showControls();
     return;
   }
+  if (action === 'info') return openInfo();
+  if (mode !== 'photos') return hideControls();
   if (action === 'toggle') {
     paused = !paused;
     // Resuming: next photo after the normal interval.
@@ -399,7 +465,7 @@ function applyState(data: FrameState): void {
     showMessage(hasItems ? null : NATIVE_MESSAGES[lang()].empty);
     // settings may have changed while dark (e.g. black ↔ clock): re-apply the brightness
     // (only while really off-hours: at startup the page sits in 'off' until the first photo loads)
-    if (mode === 'off' && settings && !isOnNow(settings, new Date())) setDimmed(settings.dimWhenOff !== false && hasItems, true);
+    if (mode === 'off') refreshDim(true);
   }
   // Start right away on first load, or when photos/settings changed while dark.
   if (first || (!hadItems && hasItems) || mode !== 'photos') step();
@@ -408,6 +474,7 @@ function applyState(data: FrameState): void {
 /** Native mode: the app calls this with the parsed state.json (or null if missing) on load, every minute and on foreground. */
 (window as any).molduraState = function (data: FrameState | null, base: string): void {
   mediaBase = base;
+  if (data && data.info) syncInfo = data.info;
   lastPollOk = new Date().getTime();
   if (!data) {
     if (!hasItems) showMessage(NATIVE_MESSAGES[lang()].empty);
@@ -417,6 +484,7 @@ function applyState(data: FrameState): void {
 };
 
 function startNative(): void {
+  document.body.className = 'native';
   enterOff();
   document.addEventListener('touchend', onTap, false);
   window.addEventListener('orientationchange', onRotate);
