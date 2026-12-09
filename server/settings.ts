@@ -18,6 +18,10 @@ export interface Settings {
   frameLang: Lang;
   /** Keep the uploaded file as-is (only needed to re-generate the resized copies later). */
   keepOriginals: boolean;
+  /** iPad app only: lock the screen to one orientation. */
+  lockOrientation: 'none' | 'portrait' | 'landscape';
+  /** iPad app only: turn the backlight down outside the hours. */
+  dimWhenOff: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -31,6 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   overlaySize: 'medium',
   frameLang: 'pt',
   keepOriginals: false,
+  lockOrientation: 'none',
+  dimWhenOff: true,
 };
 
 export class ValidationError extends Error {
@@ -53,6 +59,8 @@ const validators: { [K in keyof Settings]: (v: unknown) => boolean } = {
   overlaySize: (v) => OVERLAY_SIZES.indexOf(v as OverlaySize) >= 0,
   frameLang: (v) => v === 'pt' || v === 'en',
   keepOriginals: (v) => typeof v === 'boolean',
+  lockOrientation: (v) => v === 'none' || v === 'portrait' || v === 'landscape',
+  dimWhenOff: (v) => typeof v === 'boolean',
 };
 
 function getRaw(db: DB, key: string): string | undefined {

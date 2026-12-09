@@ -25,6 +25,8 @@ describe('settings', () => {
       overlaySize: 'medium',
       frameLang: 'pt',
       keepOriginals: false,
+      lockOrientation: 'none',
+      dimWhenOff: true,
     });
   });
 

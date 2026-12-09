@@ -28,6 +28,8 @@ export interface Settings {
   overlaySize: 'small' | 'medium' | 'large' | 'xlarge';
   frameLang: 'pt' | 'en';
   keepOriginals: boolean;
+  lockOrientation: 'none' | 'portrait' | 'landscape';
+  dimWhenOff: boolean;
 }
 
 export interface UploadResult {

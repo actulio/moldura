@@ -26,10 +26,17 @@ describe('frame build', () => {
     expect(js).not.toMatch(/\bIntl\./);
   });
 
+  it('exposes the native-app hook (window.molduraState)', () => {
+    expect(js).toContain('molduraState');
+    expect(js).toContain('moldura://');
+  });
+
   it('ships html and css', () => {
     const html = readFileSync(join(root, 'dist/frame/index.html'), 'utf8');
     expect(html).toContain('apple-mobile-web-app-capable');
-    expect(html).toContain('/frame.js');
+    // relative paths: the iPad app loads the page from file:// inside its bundle
+    expect(html).toContain('src="frame.js"');
+    expect(html).toContain('href="frame.css"');
     expect(html).toContain('id="debug"');
     readFileSync(join(root, 'dist/frame/frame.css'), 'utf8');
   });

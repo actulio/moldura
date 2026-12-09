@@ -161,3 +161,70 @@ Anote os resultados em `docs/ONDEVICE.md`. / Record results in `docs/ONDEVICE.md
 - [ ] Mudanças no painel aparecem em ~1 min / admin changes show up within ~1 min
 - [ ] Desligar e religar o servidor não trava a moldura / restarting the server doesn't break the frame
 - [ ] Roda a noite toda sem travar o Safari / runs overnight without Safari crashing
+
+---
+
+## 6. App do iPad (jailbreak) · iPad app (jailbroken)
+
+Em vez do Safari, a moldura roda como app nativo, sem servidor nem rede: o computador envia as fotos por SSH.
+Instead of Safari, the frame runs as a native app with no server or network: the computer sends the photos over SSH.
+
+### 6.1 Downgrade + jailbreak (uma vez / once) — **apaga o iPad / erases the iPad**
+
+1. Baixe o **Legacy-iOS-Kit** (github.com/LukeZGD/Legacy-iOS-Kit) e rode `./restore.sh` no Mac, com o iPad no cabo.
+   Download **Legacy-iOS-Kit** and run `./restore.sh` on the Mac with the iPad plugged in.
+2. **Restore/Downgrade → iOS 8.4.1** (versão OTA ainda assinada para o iPad mini 1 / OTA version still signed for the iPad mini 1). Aceite a opção de jailbreak durante o restore. / Accept the jailbreak-during-restore option.
+3. No iPad / On the iPad: Cydia → instale / install **OpenSSH** e / and **AppSync Unified** (repo `https://cydia.akemi.ai/`).
+4. Troque as senhas padrão / change the default passwords (`alpine`), via SSH: `passwd` e / and `passwd mobile`.
+
+### 6.2 SSH sem senha · Passwordless SSH
+
+O OpenSSH antigo do iPad só fala ssh-rsa. Em `~/.ssh/config` no Mac:
+The iPad's old OpenSSH only speaks ssh-rsa. In `~/.ssh/config` on the Mac:
+
+```
+Host moldura-ipad
+  HostName 192.168.x.x          # IP do iPad (Ajustes → Wi-Fi → ⓘ) / the iPad's IP
+  User root
+  HostKeyAlgorithms +ssh-rsa
+  PubkeyAcceptedAlgorithms +ssh-rsa
+  # se recusar a conexão / if the connection is refused:
+  # KexAlgorithms +diffie-hellman-group14-sha1,diffie-hellman-group1-sha1
+```
+
+```bash
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/moldura_ipad -N ''      # chave RSA (o iPad não entende ed25519 / the iPad doesn't know ed25519)
+echo '  IdentityFile ~/.ssh/moldura_ipad' >> ~/.ssh/config    # (dentro do bloco acima / inside the block above)
+ssh moldura-ipad 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys' < ~/.ssh/moldura_ipad.pub
+```
+
+### 6.3 Compilar e instalar · Build and install
+
+Ferramentas (uma vez) / Tools (once): `brew install ldid dpkg make xz`, Theos em / in `../theos` com o SDK `iPhoneOS10.3.sdk`
+e o `ld64` do cctools-port em / and cctools-port's `ld64` in `../theos/toolchain/cctools` (veja / see `ipad/Makefile`).
+
+```bash
+npm run ipad:build                                   # → ipad/packages/com.actulio.moldura_*.deb
+scp ipad/packages/com.actulio.moldura_*.deb moldura-ipad:/tmp/moldura.deb
+ssh moldura-ipad 'dpkg -i /tmp/moldura.deb && rm /tmp/moldura.deb'
+npm run ipad:sync                                    # envia fotos + ajustes / sends photos + settings
+```
+
+Abra **Moldura** na Tela de Início. / Open **Moldura** from the Home Screen.
+
+### 6.4 Atualizar fotos · Updating photos
+
+1. Mude coleções/fotos/ajustes no painel (`npm start` → `/admin`) como antes. / Change collections/photos/settings in the admin page as before.
+2. `npm run ipad:sync` — o iPad mostra as mudanças em até 1 minuto. / the iPad picks them up within a minute.
+
+Opções / Options: `-- --host 192.168.x.x` (sem o `~/.ssh/config` / without it), `-- --debug` (painel de status / status panel), `-- --dry-run`.
+O servidor não precisa estar rodando. / The server doesn't need to be running.
+
+Ajustes só do app (painel → Ajustes → App do iPad) / App-only settings (admin → Settings → iPad app):
+**travar a tela** (retrato/paisagem) / **lock the screen** (portrait/landscape) e / and **diminuir o brilho fora do horário** / **dim the backlight outside the hours**.
+
+### 6.5 Problemas · Troubleshooting
+
+- Ícone não aparece / icon missing: `ssh moldura-ipad 'su mobile -c uicache'`.
+- "Nenhuma foto ainda" / "No photos yet": rode / run `npm run ipad:sync`; confira / check `ssh moldura-ipad ls /var/mobile/Media/Moldura`.
+- Desinstalar / uninstall: `ssh moldura-ipad 'dpkg -r com.actulio.moldura'` (as fotos ficam / the photos stay in `/var/mobile/Media/Moldura`).

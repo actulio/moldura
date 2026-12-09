@@ -77,5 +77,12 @@
   "frame.copy": "Copiar link",
   "frame.copied": "Copiado",
   "settings.keepOriginals": "Guardar arquivos originais",
-  "settings.keepOriginalsHint": "Desligado: guarda só as cópias reduzidas usadas pela moldura (bem menos espaço)."
+  "settings.keepOriginalsHint": "Desligado: guarda só as cópias reduzidas usadas pela moldura (bem menos espaço).",
+  "settings.ipadApp": "App do iPad",
+  "settings.ipadAppHint": "Só para o app instalado no iPad. As mudanças chegam ao iPad quando você roda npm run ipad:sync.",
+  "settings.lockOrientation": "Travar a tela",
+  "settings.lockNone": "Não travar (segue o iPad)",
+  "settings.lockPortrait": "Retrato",
+  "settings.lockLandscape": "Paisagem",
+  "settings.dimWhenOff": "Diminuir o brilho fora do horário"
 }

@@ -87,6 +87,23 @@ export function SettingsScreen() {
       </div>
 
       <div class="card">
+        <h3>{t('settings.ipadApp')}</h3>
+        <p class="hint">{t('settings.ipadAppHint')}</p>
+        <label>
+          {t('settings.lockOrientation')}
+          <select value={s.lockOrientation} onChange={(e) => save({ lockOrientation: e.currentTarget.value as Settings['lockOrientation'] })}>
+            <option value="none">{t('settings.lockNone')}</option>
+            <option value="portrait">{t('settings.lockPortrait')}</option>
+            <option value="landscape">{t('settings.lockLandscape')}</option>
+          </select>
+        </label>
+        <label class="row between">
+          {t('settings.dimWhenOff')}
+          <input type="checkbox" checked={s.dimWhenOff} onChange={(e) => save({ dimWhenOff: e.currentTarget.checked })} />
+        </label>
+      </div>
+
+      <div class="card">
         <label class="row between">
           {t('settings.overlay')}
           <input type="checkbox" checked={s.overlay} onChange={(e) => save({ overlay: e.currentTarget.checked })} />

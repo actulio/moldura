@@ -1,0 +1,9 @@
+Package: com.actulio.moldura
+Name: Moldura
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Moldura photo frame (photos sent from the computer with npm run ipad:sync)
+Maintainer: Moldura
+Author: Moldura
+Section: Utilities
+Depends: firmware (>= 8.0)

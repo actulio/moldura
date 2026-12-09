@@ -1,4 +1,6 @@
 // iPad frame controller. Safari 9 / ES5: XHR, setTimeout, CSS transitions on two stacked layers.
+// Two modes: web (polls the server, ?k=<key>) and native (?native=1: the iPad app's UIWebView
+// pushes state.json through window.molduraState and receives commands via moldura:// URLs).
 import { createPicker, createHistory, switchOnRotate, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
 import { getJSON } from './xhr';
 
@@ -12,15 +14,21 @@ interface FrameSettings {
   overlay: boolean;
   overlaySize: 'small' | 'medium' | 'large' | 'xlarge';
   frameLang: 'pt' | 'en';
+  dimWhenOff?: boolean;
 }
 
 interface FrameState {
-  version: number;
+  version: number | string;
+  debug?: boolean;
   settings: FrameSettings;
   playlist: FrameItem[];
 }
 
 var POLL_MS = 60000;
+var NATIVE_MESSAGES = {
+  pt: { empty: 'Nenhuma foto ainda. No computador, rode: npm run ipad:sync' },
+  en: { empty: 'No photos yet. On the computer, run: npm run ipad:sync' },
+};
 var OFF_CHECK_MS = 30000;
 var RELOAD_AFTER_MS = 20 * 60 * 60 * 1000;
 
@@ -38,14 +46,16 @@ function param(name: string): string | null {
   return m ? decodeURIComponent(m[1]) : null;
 }
 
+var isNative = param('native') === '1';
 var key = param('k');
+var mediaBase = ''; // native: file:// folder holding display/ and blur/
 var picker = createPicker();
 var history = createHistory(50);
 var paused = false;
 var current: FrameItem | null = null; // photo on screen
 var loadToken = 0;
 var settings: FrameSettings | null = null;
-var version = -1;
+var version: number | string = -1;
 var hasItems = false;
 var timer: number | null = null;
 var front = 0; // index of the visible layer
@@ -70,6 +80,7 @@ var controlsTimer: number | null = null;
 // ---- ?debug=1 status panel ----
 
 var debug = param('debug') === '1';
+var debugTimer: number | null = null;
 var debugEl = $('debug');
 var playlistCount = 0;
 var dbg = { poll: 'pending', polls: 0, imgOk: 0, imgFail: 0, lastFail: '' };
@@ -92,10 +103,41 @@ function debugDraw(): void {
   debugEl.textContent = lines.join('\n') + (debugErrors ? '\n' + debugErrors : '');
 }
 
-if (debug) {
-  // keep errors caught by the inline handler in index.html
-  debugErrors = debugEl.textContent || '';
-  setInterval(debugDraw, 2000);
+function setDebug(on: boolean): void {
+  debug = on;
+  if (on && debugTimer === null) {
+    // keep errors caught by the inline handler in index.html
+    debugErrors = debugEl.textContent || '';
+    debugTimer = setInterval(debugDraw, 2000) as unknown as number;
+    debugDraw();
+  } else if (!on && debugTimer !== null) {
+    clearInterval(debugTimer);
+    debugTimer = null;
+    debugEl.style.display = 'none';
+  }
+}
+
+if (debug) setDebug(true);
+
+// ---- native bridge (iPad app): fire-and-forget moldura://<cmd> URLs, caught by the UIWebView delegate ----
+
+function nativeCall(cmd: string): void {
+  if (!isNative) return;
+  var f = document.createElement('iframe');
+  f.style.display = 'none';
+  f.src = 'moldura://' + cmd;
+  document.body.appendChild(f);
+  setTimeout(function () {
+    document.body.removeChild(f);
+  }, 0);
+}
+
+var dimmed = false;
+function setDimmed(on: boolean, force?: boolean): void {
+  if (!isNative || (on === dimmed && !force)) return;
+  dimmed = on;
+  // black screen: backlight as low as it goes; dim clock: low but readable
+  nativeCall(on ? 'brightness?level=' + (settings && settings.offScreen === 'black' ? '0' : '0.1') : 'brightness?level=restore');
 }
 
 function lang(): 'pt' | 'en' {
@@ -113,6 +155,7 @@ function screenOrientation(): ScreenOrientation {
 }
 
 function withKey(url: string): string {
+  if (isNative) return mediaBase + url;
   return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'k=' + encodeURIComponent(key || '');
 }
 
@@ -147,6 +190,7 @@ function enterOff(): void {
     overlay.className = '';
   }
   offEl.className = 'visible';
+  setDimmed(!!settings && settings.dimWhenOff !== false && hasItems);
   var showClock = !settings || settings.offScreen === 'clock';
   clockEl.style.display = showClock ? 'block' : 'none';
   if (showClock) {
@@ -161,6 +205,7 @@ function enterOff(): void {
 
 function leaveOff(): void {
   offEl.className = '';
+  setDimmed(false);
   if (clockTimer !== null) {
     clearInterval(clockTimer);
     clockTimer = null;
@@ -170,7 +215,7 @@ function leaveOff(): void {
 /** Reload once a day while dark, to give Safari's memory a fresh start — only if the server is reachable. */
 function maybeDailyReload(): void {
   var now = new Date().getTime();
-  if (now - loadedAt > RELOAD_AFTER_MS && now - lastPollOk < 2 * POLL_MS) window.location.reload();
+  if (now - loadedAt > RELOAD_AFTER_MS && (isNative || now - lastPollOk < 2 * POLL_MS)) window.location.reload();
 }
 
 // ---- photos ----
@@ -332,23 +377,62 @@ function poll(): void {
     }
     lastPollOk = new Date().getTime();
     showMessage(null);
-    if (!data || data.version === version) return;
-    var first = settings === null;
-    var hadItems = hasItems;
-    version = data.version;
-    settings = data.settings;
-    picker.setPlaylist(data.playlist);
-    var ids: { [id: string]: boolean } = {};
-    for (var i = 0; i < data.playlist.length; i++) ids[data.playlist[i].id] = true;
-    history.retain(ids);
-    hasItems = data.playlist.length > 0;
-    playlistCount = data.playlist.length;
-    // Start right away on first load, or when photos/settings changed while dark.
-    if (first || (!hadItems && hasItems) || mode !== 'photos') step();
+    if (data) applyState(data);
   });
 }
 
+function applyState(data: FrameState): void {
+  if (data.version === version) return;
+  var first = settings === null;
+  var hadItems = hasItems;
+  version = data.version;
+  settings = data.settings;
+  picker.setPlaylist(data.playlist);
+  var ids: { [id: string]: boolean } = {};
+  for (var i = 0; i < data.playlist.length; i++) ids[data.playlist[i].id] = true;
+  history.retain(ids);
+  hasItems = data.playlist.length > 0;
+  playlistCount = data.playlist.length;
+  if (isNative) {
+    setDebug(!!data.debug);
+    showMessage(hasItems ? null : NATIVE_MESSAGES[lang()].empty);
+    // settings may have changed while dark (e.g. black ↔ clock): re-apply the brightness
+    // (only while really off-hours: at startup the page sits in 'off' until the first photo loads)
+    if (mode === 'off' && settings && !isOnNow(settings, new Date())) setDimmed(settings.dimWhenOff !== false && hasItems, true);
+  }
+  // Start right away on first load, or when photos/settings changed while dark.
+  if (first || (!hadItems && hasItems) || mode !== 'photos') step();
+}
+
+/** Native mode: the app calls this with the parsed state.json (or null if missing) on load, every minute and on foreground. */
+(window as any).molduraState = function (data: FrameState | null, base: string): void {
+  mediaBase = base;
+  lastPollOk = new Date().getTime();
+  if (!data) {
+    if (!hasItems) showMessage(NATIVE_MESSAGES[lang()].empty);
+    return;
+  }
+  applyState(data);
+};
+
+function startNative(): void {
+  enterOff();
+  document.addEventListener('touchend', onTap, false);
+  window.addEventListener('orientationchange', onRotate);
+  nativeCall('ready');
+}
+
+function onRotate(): void {
+  // Only replace the photo if it no longer fits the chosen orientation mode (and never while paused).
+  // Safari 9 may still report the old size when the event fires: check a moment later.
+  setTimeout(function () {
+    if (mode !== 'photos' || paused || !current || !settings) return;
+    if (switchOnRotate(current.orientation, screenOrientation(), settings.orientationMode)) showNext();
+  }, 600);
+}
+
 function start(): void {
+  if (isNative) return startNative();
   if (!key) {
     showMessage(MESSAGES[lang()].noKey);
     return;
@@ -358,14 +442,7 @@ function start(): void {
   setInterval(poll, POLL_MS);
   document.addEventListener('touchend', onTap, false);
   document.addEventListener('click', onTap, false);
-  window.addEventListener('orientationchange', function () {
-    // Only replace the photo if it no longer fits the chosen orientation mode (and never while paused).
-    // Safari 9 may still report the old size when the event fires: check a moment later.
-    setTimeout(function () {
-      if (mode !== 'photos' || paused || !current || !settings) return;
-      if (switchOnRotate(current.orientation, screenOrientation(), settings.orientationMode)) showNext();
-    }, 600);
-  });
+  window.addEventListener('orientationchange', onRotate);
 }
 
 start();

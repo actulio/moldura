@@ -3,12 +3,14 @@
 // and wrapped in a tiny module loader (no bundler emits clean ES5 any more).
 import ts from 'typescript';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync } from 'node:fs';
-import { join, basename, dirname } from 'node:path';
+import { join, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const srcDir = join(root, 'frame', 'src');
-const outDir = join(root, 'dist', 'frame');
+// --out <dir>: build somewhere else (the iPad app bundles the frame from ipad/Resources/www).
+const outArg = process.argv.indexOf('--out');
+const outDir = outArg > 0 ? resolve(process.argv[outArg + 1]) : join(root, 'dist', 'frame');
 
 // 1. Type-check (fails the build on errors, including use of non-ES5 APIs).
 const cfgPath = join(root, 'tsconfig.frame.json');
