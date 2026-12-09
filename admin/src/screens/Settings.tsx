@@ -104,6 +104,7 @@ export function SettingsScreen() {
       </div>
 
       <div class="card">
+        <h3>{t('settings.general')}</h3>
         <label class="row between">
           {t('settings.overlay')}
           <input type="checkbox" checked={s.overlay} onChange={(e) => save({ overlay: e.currentTarget.checked })} />

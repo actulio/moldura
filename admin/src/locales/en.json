@@ -85,5 +85,6 @@
   "settings.lockPortrait": "Portrait",
   "settings.lockLandscape": "Landscape",
   "settings.dimWhenOff": "Dim the backlight outside the hours",
-  "auth.forgot": "Forgot the password? On the Mac, in the project folder, run:"
+  "auth.forgot": "Forgot the password? On the Mac, in the project folder, run:",
+  "settings.general": "General"
 }

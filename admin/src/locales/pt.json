@@ -85,5 +85,6 @@
   "settings.lockPortrait": "Retrato",
   "settings.lockLandscape": "Paisagem",
   "settings.dimWhenOff": "Diminuir o brilho fora do horário",
-  "auth.forgot": "Esqueceu a senha? No Mac, na pasta do projeto, rode:"
+  "auth.forgot": "Esqueceu a senha? No Mac, na pasta do projeto, rode:",
+  "settings.general": "Geral"
 }
