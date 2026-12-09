@@ -201,7 +201,8 @@ ssh moldura-ipad 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorize
 ### 6.3 Compilar e instalar · Build and install
 
 Ferramentas (uma vez) / Tools (once): `brew install ldid dpkg make xz`, Theos em / in `../theos` com o SDK `iPhoneOS10.3.sdk`
-e o `ld64` do cctools-port em / and cctools-port's `ld64` in `../theos/toolchain/cctools` (veja / see `ipad/Makefile`).
+e o `ld64` do cctools-port (compilado com o libtapi da Apple) em / and cctools-port's `ld64` (built with Apple's libtapi) in `../theos/toolchain/cctools`.
+O SDK precisa de um pequeno ajuste, descrito no topo do `ipad/Makefile`. / The SDK needs one small patch, described at the top of `ipad/Makefile`.
 
 ```bash
 npm run ipad:build                                   # → ipad/packages/com.actulio.moldura_*.deb
