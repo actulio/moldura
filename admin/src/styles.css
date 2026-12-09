@@ -40,9 +40,8 @@ nav a.active { color: var(--text); border-bottom-color: var(--accent); }
 .mono { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; user-select: all; }
 
 label { display: block; margin: 8px 0; color: var(--muted); font-size: 14px; }
-label.row { color: var(--text); font-size: 16px; }
-/* secondary toggles look like the select labels ("Tamanho do texto") */
-label.row.subtle { color: var(--muted); font-size: 14px; }
+/* toggles look like the select labels ("Tamanho do texto") */
+label.row { color: var(--muted); font-size: 14px; }
 input, select, button { font: inherit; color: inherit; }
 input:not([type=checkbox]):not([type=radio]):not([type=file]), select {
   display: block; width: 100%; margin-top: 4px; padding: 11px 12px;
@@ -58,8 +57,22 @@ select {
   background-size: 12px 8px;
 }
 .row input:not([type=checkbox]) { margin-top: 0; }
-input[type=checkbox], input[type=radio] { width: 22px; height: 22px; accent-color: var(--accent); }
-.radio { display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 16px; padding: 4px 0; }
+input[type=checkbox], input[type=radio] { width: 18px; height: 18px; margin: 0; flex-shrink: 0; accent-color: var(--accent); }
+.radio { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 4px 0; }
+
+/* settings: one option per row, more air, thin line between options */
+.settings .card > label,
+.settings .card > .row { margin: 0; padding: 12px 0; }
+.settings .card > label ~ label,
+.settings .card > label ~ .row,
+.settings .card > .row ~ label { border-top: 1px solid var(--line); }
+.settings .card > h3 + label,
+.settings .card > h3 + .hint + label { padding-top: 4px; }
+.settings .card > .row > label { margin: 0; }
+.settings .card > :first-child:not(h3) { padding-top: 0; }
+.settings .card > label:last-child,
+.settings .card > .row:last-child { padding-bottom: 0; }
+.settings .card > .hint { margin: -6px 0 10px; }
 
 button { background: var(--line); border: 0; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
 button:disabled { opacity: 0.5; }
