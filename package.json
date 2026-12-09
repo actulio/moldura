@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Home-network photo frame server for an old iPad (iOS 9)",
+  "description": "Photo frame for an old iPad: native jailbroken-iPad app + home-network server and admin",
   "engines": {
     "node": ">=22"
   },

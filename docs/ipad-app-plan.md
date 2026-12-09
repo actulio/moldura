@@ -1,6 +1,6 @@
 # Moldura: native iPad app (jailbroken iPad mini 1). Inventory and plan
 
-Status: implemented on branch feat/ipad-app (2026-12-08); .deb built; on-device test pending (needs the downgrade + jailbreak first).
+Status: done (2026-12-09). iPad downgraded to 8.4.1 + jailbroken, app installed and running, merged to main.
 
 Sources read: README, docs/SETUP.md, frame/ (index.html, frame.css, src/main.ts, logic.ts, xhr.ts),
 server/ (settings, routes, images, library), admin/ screen list, scripts/build-frame.mjs.
