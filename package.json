@@ -19,7 +19,7 @@
     "reset-password": "tsx scripts/reset-password.ts",
     "smoke": "tsx scripts/smoke.ts",
     "ipad:sync": "tsx scripts/ipad-sync.ts",
-    "ipad:build": "cd ipad && rm -rf packages && THEOS=../../theos gmake clean package FINALPACKAGE=1"
+    "ipad:build": "cd ipad && rm -rf packages && THEOS=../../jailbreak-ipad/theos gmake clean package FINALPACKAGE=1"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",

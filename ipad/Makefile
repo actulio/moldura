@@ -1,5 +1,5 @@
 # Moldura for the jailbroken iPad mini 1 (armv7, iOS 8+). Build: npm run ipad:build (from the repo root)
-# Needs: THEOS (../../theos), the iPhoneOS10.3 SDK (last with armv7) in $(THEOS)/sdks, and ld64 from cctools-port in
+# Needs: THEOS (../../jailbreak-ipad/theos), the iPhoneOS10.3 SDK (last with armv7) in $(THEOS)/sdks, and ld64 from cctools-port in
 # $(THEOS)/toolchain/cctools (Apple's current linker can't link armv7). See docs/SETUP.md → "App do iPad".
 # One-time SDK patch: theos/sdks' 10.3 libobjc.A.tbd lacks the 32-bit-only stret functions; append to its exports:
 #   - archs: [ armv7, armv7s ]

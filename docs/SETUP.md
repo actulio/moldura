@@ -171,7 +171,7 @@ Instead of Safari, the frame runs as a native app with no server or network: the
 
 ### 6.1 Downgrade + jailbreak (uma vez / once) — **apaga o iPad / erases the iPad**
 
-1. Baixe o **Legacy-iOS-Kit** (github.com/LukeZGD/Legacy-iOS-Kit) e rode `./restore.sh` no Mac, com o iPad no cabo.
+1. Baixe o **Legacy-iOS-Kit** (github.com/LukeZGD/Legacy-iOS-Kit, já em / already in `../jailbreak-ipad/`) e rode `./restore.sh` no Mac, com o iPad no cabo.
    Download **Legacy-iOS-Kit** and run `./restore.sh` on the Mac with the iPad plugged in.
 2. **Restore/Downgrade → iOS 8.4.1** (versão OTA ainda assinada para o iPad mini 1 / OTA version still signed for the iPad mini 1). Aceite a opção de jailbreak durante o restore. / Accept the jailbreak-during-restore option.
 3. No iPad / On the iPad: Cydia → instale / install **OpenSSH** e / and **AppSync Unified** (repo `https://cydia.akemi.ai/`).
@@ -200,8 +200,8 @@ ssh moldura-ipad 'mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorize
 
 ### 6.3 Compilar e instalar · Build and install
 
-Ferramentas (uma vez) / Tools (once): `brew install ldid dpkg make xz`, Theos em / in `../theos` com o SDK `iPhoneOS10.3.sdk`
-e o `ld64` do cctools-port (compilado com o libtapi da Apple) em / and cctools-port's `ld64` (built with Apple's libtapi) in `../theos/toolchain/cctools`.
+Ferramentas (uma vez) / Tools (once): `brew install ldid dpkg make xz`, Theos em / in `../jailbreak-ipad/theos` com o SDK `iPhoneOS10.3.sdk`
+e o `ld64` do cctools-port (compilado com o libtapi da Apple) em / and cctools-port's `ld64` (built with Apple's libtapi) in `../jailbreak-ipad/theos/toolchain/cctools`.
 O SDK precisa de um pequeno ajuste, descrito no topo do `ipad/Makefile`. / The SDK needs one small patch, described at the top of `ipad/Makefile`.
 
 ```bash
