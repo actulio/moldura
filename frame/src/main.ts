@@ -1,7 +1,7 @@
 // iPad frame controller. Safari 9 / ES5: XHR, setTimeout, CSS transitions on two stacked layers.
 // Two modes: web (polls the server, ?k=<key>) and native (?native=1: the iPad app's UIWebView
 // pushes state.json through window.molduraState and receives commands via moldura:// URLs).
-import { createPicker, createHistory, switchOnRotate, isOnNow, clockPosition, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
+import { createPicker, createHistory, switchOnRotate, isOnNow, clockPosition, clockFontSize, type FrameItem, type ScreenOrientation, type OrientationMode } from './logic';
 import { getJSON } from './xhr';
 
 interface FrameSettings {
@@ -177,6 +177,7 @@ function drawClock(): void {
   var now = new Date();
   clockEl.textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
   var p = clockPosition(now, window.innerWidth, window.innerHeight);
+  clockEl.style.fontSize = clockFontSize(window.innerWidth, window.innerHeight) + 'px';
   clockEl.style.left = p.x + 'px';
   clockEl.style.top = p.y + 'px';
 }
@@ -423,6 +424,7 @@ function startNative(): void {
 }
 
 function onRotate(): void {
+  if (mode === 'off') setTimeout(drawClock, 600);
   // Only replace the photo if it no longer fits the chosen orientation mode (and never while paused).
   // Safari 9 may still report the old size when the event fires: check a moment later.
   setTimeout(function () {

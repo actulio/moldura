@@ -135,15 +135,20 @@ export function createPicker(rand?: () => number): Picker {
   };
 }
 
-/** Where to draw the off-hours clock: moves every 5 minutes (burn-in), within 10% margins. */
+/** Where to draw the off-hours clock: centered, nudged by up to 3% every 5 minutes (LCD image retention). */
 export function clockPosition(d: Date, w: number, h: number): { x: number; y: number } {
   var slot = Math.floor(d.getTime() / 300000);
   var r1 = frac(Math.sin(slot * 12.9898) * 43758.5453);
   var r2 = frac(Math.sin(slot * 78.233) * 12345.6789);
   return {
-    x: Math.round(w * 0.1 + r1 * w * 0.8),
-    y: Math.round(h * 0.1 + r2 * h * 0.8),
+    x: Math.round(w * (0.5 + (r1 - 0.5) * 0.06)),
+    y: Math.round(h * (0.5 + (r2 - 0.5) * 0.06)),
   };
+}
+
+/** Clock font size: big, but HH:MM must still fit the narrow side of the screen. */
+export function clockFontSize(w: number, h: number): number {
+  return Math.round(Math.min(w, h) * 0.3);
 }
 
 function frac(v: number): number {

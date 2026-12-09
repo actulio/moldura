@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isOnNow, createPicker, clockPosition, createHistory, switchOnRotate, type FrameItem } from '../frame/src/logic.js';
+import { isOnNow, createPicker, clockPosition, clockFontSize, createHistory, switchOnRotate, type FrameItem } from '../frame/src/logic.js';
 
 function at(hhmm: string): Date {
   const [h, m] = hhmm.split(':').map(Number);
@@ -103,8 +103,15 @@ describe('picker', () => {
   });
 });
 
+describe('clockFontSize', () => {
+  it('scales with the narrow side so HH:MM fits in portrait', () => {
+    expect(clockFontSize(1024, 768)).toBe(230);
+    expect(clockFontSize(768, 1024)).toBe(230);
+  });
+});
+
 describe('clockPosition', () => {
-  it('is stable within a 5-minute slot and stays within margins', () => {
+  it('is stable within a 5-minute slot and stays near the center', () => {
     const a = clockPosition(new Date(2024, 0, 1, 10, 0, 10), 1024, 768);
     const b = clockPosition(new Date(2024, 0, 1, 10, 4, 50), 1024, 768);
     const c = clockPosition(new Date(2024, 0, 1, 10, 5, 1), 1024, 768);
@@ -112,10 +119,8 @@ describe('clockPosition', () => {
     expect(c).not.toEqual(a);
     for (let m = 0; m < 600; m += 5) {
       const p = clockPosition(new Date(2024, 0, 1, 0, m), 1024, 768);
-      expect(p.x).toBeGreaterThanOrEqual(102);
-      expect(p.x).toBeLessThanOrEqual(922);
-      expect(p.y).toBeGreaterThanOrEqual(76);
-      expect(p.y).toBeLessThanOrEqual(692);
+      expect(Math.abs(p.x - 512)).toBeLessThanOrEqual(31);
+      expect(Math.abs(p.y - 384)).toBeLessThanOrEqual(23);
     }
   });
 });
